@@ -9,6 +9,16 @@ const baseUrl = new URL(currentScript.src).origin;
 const API_URL = baseUrl + "/chat";
 const LEAD_URL = baseUrl + "/lead";
 
+const THEME = {
+  primary: "#0b5cff",
+  bg: "#ffffff",
+  panel: "#f7f7f8",
+  border: "#e5e7eb",
+  text: "#111827",
+  muted: "#6b7280",
+};
+
+
 
 let leadStep = 0; // 0=off, 1=ask name, 2=ask contact
 let leadName = "";
@@ -21,18 +31,80 @@ let transcript = [];
   const wrapper = document.createElement("div");
   wrapper.id = "aiw-widget";
   wrapper.style.cssText =
-    "position:fixed;bottom:20px;right:20px;width:300px;font-family:Arial,sans-serif;z-index:999999;";
+  "position:fixed;bottom:20px;right:20px;width:340px;font-family:Arial,sans-serif;z-index:999999;";
 
-  wrapper.innerHTML = `
-    <div id="aiw-header" style="background:#007bff;color:white;padding:10px;cursor:pointer;border-radius:10px 10px 0 0;">
-      Chat with our AI Assistant
+
+wrapper.innerHTML = `
+  <div id="aiw-header" style="
+    background:${THEME.primary};
+    color:white;
+    padding:12px 14px;
+    cursor:pointer;
+    border-radius:14px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.15);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    user-select:none;
+  ">
+    <div style="font-weight:700;">Chat</div>
+    <div id="aiw-status" style="font-size:12px;opacity:0.9;">Online</div>
+  </div>
+
+  <div id="aiw-body" style="
+    display:none;
+    margin-top:10px;
+    background:${THEME.bg};
+    border:1px solid ${THEME.border};
+    border-radius:14px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.12);
+    overflow:hidden;
+  ">
+    <div style="
+      padding:10px 12px;
+      background:${THEME.panel};
+      border-bottom:1px solid ${THEME.border};
+      font-size:12px;
+      color:${THEME.muted};
+    ">
+      Ask about hours, pricing, classes, memberships.
     </div>
-    <div id="aiw-body" style="display:none;background:#f1f1f1;border:1px solid #ccc;border-radius:0 0 10px 10px;max-height:400px;overflow-y:auto;padding:10px;">
-      <div id="aiw-messages" style="height:250px;overflow-y:auto;margin-bottom:10px;"></div>
-      <input id="aiw-input" type="text" placeholder="Type your question..." style="width:80%;padding:5px;">
-      <button id="aiw-send" style="width:18%;padding:5px;background:#007bff;color:white;border:none;cursor:pointer;">Send</button>
+
+    <div id="aiw-messages" style="
+      height:280px;
+      overflow-y:auto;
+      padding:12px;
+      background:${THEME.bg};
+    "></div>
+
+    <div style="
+      display:flex;
+      gap:8px;
+      padding:10px;
+      border-top:1px solid ${THEME.border};
+      background:${THEME.bg};
+    ">
+      <input id="aiw-input" type="text" placeholder="Type a message..." style="
+        flex:1;
+        padding:10px 12px;
+        border:1px solid ${THEME.border};
+        border-radius:12px;
+        outline:none;
+        font-size:14px;
+      ">
+      <button id="aiw-send" style="
+        padding:10px 12px;
+        background:${THEME.primary};
+        color:white;
+        border:none;
+        border-radius:12px;
+        cursor:pointer;
+        font-weight:700;
+      ">Send</button>
     </div>
-  `;
+  </div>
+`;
+
 
   document.body.appendChild(wrapper);
 
@@ -59,11 +131,38 @@ header.addEventListener("click", () => {
 
 
 function addMsg(text, color, role) {
-  const div = document.createElement("div");
-  div.textContent = text;
-  div.style.marginBottom = "8px";
-  if (color) div.style.color = color;
-  messagesDiv.appendChild(div);
+  const isUser = role === "user";
+
+  const row = document.createElement("div");
+  row.style.display = "flex";
+  row.style.justifyContent = isUser ? "flex-end" : "flex-start";
+  row.style.marginBottom = "10px";
+
+  const bubble = document.createElement("div");
+  bubble.textContent = text.replace(/^You:\s*/, "").replace(/^AI:\s*/, "");
+  bubble.style.maxWidth = "85%";
+  bubble.style.padding = "10px 12px";
+  bubble.style.borderRadius = "14px";
+  bubble.style.fontSize = "14px";
+  bubble.style.lineHeight = "1.35";
+  bubble.style.whiteSpace = "pre-wrap";
+
+  if (isUser) {
+    bubble.style.background = THEME.primary;
+    bubble.style.color = "white";
+    bubble.style.borderBottomRightRadius = "6px";
+  } else {
+    bubble.style.background = THEME.panel;
+    bubble.style.color = THEME.text;
+    bubble.style.border = `1px solid ${THEME.border}`;
+    bubble.style.borderBottomLeftRadius = "6px";
+  }
+
+  // If you explicitly pass color (like error red), apply it for bot messages
+  if (!isUser && color) bubble.style.color = color;
+
+  row.appendChild(bubble);
+  messagesDiv.appendChild(row);
   messagesDiv.scrollTop = messagesDiv.scrollHeight;
 
   if (role) transcript.push({ role, text });
